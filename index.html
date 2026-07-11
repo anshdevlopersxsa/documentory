@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nuvio Chronicle — Built From Zero</title>
+<meta name="description" content="A living record of Nuvio being built, chapter by chapter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   NUVIO CHRONICLE — DESIGN TOKENS
+============================================================ */
+:root{
+  --bg:#0D1117;
+  --bg-raised:#10151d;
+  --gradient-a:#5B4DFF;
+  --gradient-b:#2563EB;
+  --text-primary:#FFFFFF;
+  --text-secondary:#94A3B8;
+  --text-tertiary:#5b6472;
+  --border:rgba(255,255,255,0.08);
+  --border-strong:rgba(255,255,255,0.14);
+  --glass:rgba(255,255,255,0.03);
+  --success:#34D399;
+  --danger:#F87171;
+  --ff-display: 'Space Grotesk', -apple-system, "Segoe UI", sans-serif;
+  --ff-body: 'Inter', -apple-system, "Segoe UI", sans-serif;
+  --ff-mono: 'JetBrains Mono', "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth; background:var(--bg);}
+body{
+  background:var(--bg);
+  color:var(--text-primary);
+  font-family:var(--ff-body);
+  line-height:1.5;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto;}
+  *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important;}
+}
+
+img,svg{display:block; max-width:100%;}
+a{color:inherit; text-decoration:none;}
+button{font-family:inherit; cursor:pointer;}
+
+.wrap{max-width:1120px; margin:0 auto; padding:0 24px;}
+.wrap-narrow{max-width:760px; margin:0 auto; padding:0 24px;}
+
+::selection{background:rgba(91,77,255,0.35); color:#fff;}
+
+/* Grain */
+.grain{
+  position:fixed; inset:0; pointer-events:none; z-index:2; opacity:0.035; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/* Ambient background glow that drifts slowly */
+.ambient{
+  position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+}
+.ambient::before, .ambient::after{
+  content:''; position:absolute; width:60vw; height:60vw; border-radius:50%;
+  filter:blur(120px); opacity:0.16; will-change:transform;
+}
+.ambient::before{ background:var(--gradient-a); top:-20%; left:-10%; animation:drift1 34s ease-in-out infinite; }
+.ambient::after{ background:var(--gradient-b); bottom:-25%; right:-10%; animation:drift2 40s ease-in-out infinite; }
+@keyframes drift1{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(6vw,8vh);} }
+@keyframes drift2{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(-5vw,-6vh);} }
+
+/* ============================================================
+   TYPE
+============================================================ */
+.eyebrow{
+  font-family:var(--ff-mono); font-size:12px; letter-spacing:0.22em; text-transform:uppercase;
+  color:var(--text-secondary); display:flex; align-items:center; gap:10px;
+}
+.eyebrow .dot{ width:5px; height:5px; border-radius:50%; background:linear-gradient(135deg,var(--gradient-a),var(--gradient-b)); }
+
+h1,h2,h3{ font-family:var(--ff-display); font-weight:600; letter-spacing:-0.03em; line-height:1.03; }
+.gradient-text{
+  background:linear-gradient(120deg,var(--gradient-a),var(--gradient-b));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.muted{ color:var(--text-secondary); }
+
+/* Reveal on scroll */
+.reveal{ opacity:0; transform:translateY(28px); filter:blur(6px); transition:opacity 1s var(--ease), transform 1s var(--ease), filter 1s var(--ease); }
+.reveal.in{ opacity:1; transform:translateY(0); filter:blur(0); }
+.reveal-delay-1.in{ transition-delay:0.08s; }
+.reveal-delay-2.in{ transition-delay:0.18s; }
+.reveal-delay-3.in{ transition-delay:0.28s; }
+.reveal-delay-4.in{ transition-delay:0.38s; }
+
+/* ============================================================
+   NAV
+============================================================ */
+.nav{
+  position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:50;
+  width:min(920px, calc(100% - 32px));
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 16px; border-radius:14px;
+  background:rgba(13,17,23,0.6); backdrop-filter:blur(16px) saturate(140%);
+  border:1px solid var(--border);
+  transition:border-color .3s, background .3s;
+}
+.nav-left{ display:flex; align-items:center; gap:10px; }
+.nav-logo{ width:22px; height:22px; flex-shrink:0; }
+.nav-word{ font-family:var(--ff-mono); font-size:12.5px; letter-spacing:0.14em; color:var(--text-secondary); }
+.nav-word b{ color:var(--text-primary); font-weight:600; letter-spacing:0.06em; }
+.nav-right{ display:flex; align-items:center; gap:22px; }
+.nav-link{ font-size:13px; color:var(--text-secondary); transition:color .2s; }
+.nav-link:hover{ color:var(--text-primary); }
+.nav-status{
+  display:flex; align-items:center; gap:7px; font-family:var(--ff-mono); font-size:11px;
+  letter-spacing:0.08em; color:var(--text-secondary); padding-left:16px; border-left:1px solid var(--border);
+}
+.nav-status .pulse{ width:6px; height:6px; border-radius:50%; background:var(--success); box-shadow:0 0 0 0 rgba(52,211,153,0.6); animation:pulse 2.4s infinite; }
+@keyframes pulse{ 0%{ box-shadow:0 0 0 0 rgba(52,211,153,0.5); } 70%{ box-shadow:0 0 0 8px rgba(52,211,153,0); } 100%{ box-shadow:0 0 0 0 rgba(52,211,153,0); } }
+.nav-toggle{ display:none; background:none; border:none; color:var(--text-primary); padding:6px; }
+.nav-mobile{
+  display:none; position:fixed; top:70px; left:50%; transform:translateX(-50%); z-index:49;
+  width:min(920px, calc(100% - 32px)); background:rgba(13,17,23,0.92); backdrop-filter:blur(16px);
+  border:1px solid var(--border); border-radius:14px; padding:8px; flex-direction:column;
+}
+.nav-mobile.open{ display:flex; }
+.nav-mobile a{ padding:12px 14px; font-size:14px; color:var(--text-secondary); border-radius:8px; }
+.nav-mobile a:hover{ background:var(--glass); color:#fff; }
+
+@media (max-width:720px){
+  .nav-right .nav-link, .nav-right .nav-status{ display:none; }
+  .nav-toggle{ display:block; }
+}
+
+/* ============================================================
+   OPENING SCENE
+============================================================ */
+.opening{
+  position:relative; min-height:100vh; min-height:100svh; display:flex; align-items:center; justify-content:center;
+  text-align:center; background:#000; overflow:hidden;
+}
+.opening-inner{ position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; gap:26px; padding:24px; }
+.opening-logo{
+  width:56px; height:56px; opacity:0; animation:logoIn 2.2s var(--ease) 0.3s forwards;
+}
+@keyframes logoIn{ from{ opacity:0; transform:scale(0.7); filter:blur(10px);} to{ opacity:1; transform:scale(1); filter:blur(0);} }
+
+.opening-word{
+  font-family:var(--ff-display); font-size:clamp(34px,7vw,64px); font-weight:700; letter-spacing:0.02em;
+  opacity:0; animation:fadeUp 1.4s var(--ease) 1.4s forwards;
+}
+.opening-tagline{
+  font-size:15px; letter-spacing:0.08em; color:var(--text-secondary); text-transform:uppercase;
+  opacity:0; animation:fadeUpOut 3.5s var(--ease) 2.4s forwards;
+}
+@keyframes fadeUp{ from{opacity:0; transform:translateY(16px);} to{opacity:1; transform:translateY(0);} }
+@keyframes fadeUpOut{
+  0%{opacity:0; transform:translateY(10px);}
+  20%{opacity:1; transform:translateY(0);}
+  70%{opacity:1;}
+  100%{opacity:0;}
+}
+.opening-chronicle{
+  font-family:var(--ff-mono); font-size:clamp(20px,4.5vw,32px); letter-spacing:0.3em;
+  opacity:0; animation:fadeUp 1.6s var(--ease) 5.6s forwards;
+}
+.opening-lines{
+  max-width:520px; display:flex; flex-direction:column; gap:6px;
+  font-size:clamp(15px,2.4vw,19px); color:var(--text-secondary); font-weight:300; line-height:1.6;
+  opacity:0; animation:fadeUp 1.6s var(--ease) 7.6s forwards;
+}
+.opening-final{
+  max-width:520px; font-size:clamp(17px,2.8vw,22px); color:#fff; font-weight:400; line-height:1.6;
+  opacity:0; animation:fadeUp 1.6s var(--ease) 10.4s forwards;
+}
+.opening-final b{ font-weight:650; }
+.scroll-cue{
+  position:absolute; bottom:36px; left:50%; transform:translateX(-50%); z-index:2;
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+  font-family:var(--ff-mono); font-size:11px; letter-spacing:0.2em; color:var(--text-tertiary);
+  opacity:0; animation:fadeUp 1.6s var(--ease) 12.6s forwards;
+}
+.scroll-cue .line{ width:1px; height:26px; background:linear-gradient(var(--text-tertiary), transparent); animation:scrollLine 1.8s ease-in-out infinite; }
+@keyframes scrollLine{ 0%{ transform:scaleY(0); transform-origin:top; } 50%{ transform:scaleY(1); transform-origin:top;} 51%{transform-origin:bottom;} 100%{ transform:scaleY(0); transform-origin:bottom; } }
+
+.opening-glow{
+  position:absolute; inset:0; z-index:1;
+  background:radial-gradient(circle at 50% 40%, rgba(91,77,255,0.16), transparent 60%);
+  opacity:0; animation:glowIn 3s ease 0.2s forwards;
+}
+@keyframes glowIn{ to{ opacity:1; } }
+
+/* ============================================================
+   SECTION SHELL
+============================================================ */
+.section{ position:relative; z-index:1; padding:120px 0; }
+.section-tight{ padding:80px 0; }
+.section-center{ text-align:center; }
+.divider{ height:1px; background:linear-gradient(90deg, transparent, var(--border-strong), transparent); margin:0 auto; }
+
+/* Signature element: a restrained heartbeat line threading every chapter
+   together — a quiet callback to "engineering gave it a heartbeat." */
+.pulse-divider{ display:flex; align-items:center; justify-content:center; padding:0 0 0 0; height:64px; overflow:hidden; }
+.pulse-divider svg{ width:100%; max-width:1120px; height:40px; overflow:visible; }
+.pulse-divider path{
+  fill:none; stroke:url(#pulseGrad); stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round;
+  stroke-dasharray:600; stroke-dashoffset:600; opacity:0.5;
+  transition:stroke-dashoffset 1.8s var(--ease), opacity 1.8s var(--ease);
+}
+.pulse-divider.in path{ stroke-dashoffset:0; opacity:0.85; }
+.pulse-divider .beat-dot{ fill:#fff; opacity:0; }
+.pulse-divider.in .beat-dot{ opacity:1; transition:opacity .4s ease 1.6s; filter:drop-shadow(0 0 5px rgba(91,77,255,0.9)); }
+
+.kicker-row{ display:flex; align-items:baseline; gap:18px; margin-bottom:20px; }
+.chapter-num{
+  font-family:var(--ff-mono); font-size:14px; letter-spacing:0.2em; color:var(--text-tertiary);
+}
+.chapter-title{ font-size:clamp(30px,5vw,52px); margin-bottom:22px; }
+.chapter-line{
+  font-size:clamp(18px,2.6vw,24px); color:var(--text-secondary); font-weight:300; max-width:640px; line-height:1.5;
+  margin-bottom:56px;
+}
+.chapter-line em{ font-style:normal; color:#fff; }
+
+/* ============================================================
+   CHAPTER INDEX (episode selector)
+============================================================ */
+.index-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+@media (max-width:760px){ .index-grid{ grid-template-columns:1fr; } }
+.index-card{
+  background:var(--bg); padding:32px 28px; position:relative; transition:background .35s var(--ease-soft);
+}
+.index-card.completed{ background:linear-gradient(160deg, rgba(91,77,255,0.07), rgba(37,99,235,0.03)); }
+.index-card.completed::before{
+  content:''; position:absolute; inset:0; box-shadow:inset 0 0 60px rgba(91,77,255,0.08); pointer-events:none;
+}
+.index-card.next{ background:rgba(255,255,255,0.02); }
+.index-card.locked{ opacity:0.42; }
+.index-num{ font-family:var(--ff-mono); font-size:13px; color:var(--text-tertiary); margin-bottom:14px; }
+.index-title{ font-size:20px; font-weight:600; margin-bottom:14px; letter-spacing:-0.01em; }
+.index-status{ font-family:var(--ff-mono); font-size:11px; letter-spacing:0.14em; display:inline-flex; align-items:center; gap:8px; }
+.index-status.completed{ color:var(--success); }
+.index-status.next{ color:#c9c2ff; }
+.index-status.locked{ color:var(--text-tertiary); }
+.pulse-dot{ width:6px; height:6px; border-radius:50%; background:linear-gradient(135deg,var(--gradient-a),var(--gradient-b)); animation:pulse2 2s infinite; }
+@keyframes pulse2{ 0%,100%{ opacity:1; transform:scale(1);} 50%{ opacity:0.5; transform:scale(0.75);} }
+
+/* ============================================================
+   MILESTONE SEQUENCE
+============================================================ */
+.milestones{ display:flex; flex-direction:column; gap:0; max-width:640px; margin-bottom:56px; }
+.milestone{
+  display:flex; align-items:center; gap:18px; padding:18px 0; border-bottom:1px solid var(--border);
+}
+.milestone:last-child{ border-bottom:none; }
+.milestone-check{
+  width:20px; height:20px; border-radius:50%; flex-shrink:0;
+  background:linear-gradient(135deg,var(--gradient-a),var(--gradient-b));
+  display:flex; align-items:center; justify-content:center;
+}
+.milestone-check svg{ width:11px; height:11px; }
+.milestone-text{ font-size:16px; color:#fff; font-weight:400; }
+
+/* ============================================================
+   JOURNEY FLOW (vertical step diagram)
+============================================================ */
+.flow{ display:flex; flex-direction:column; align-items:flex-start; gap:0; max-width:520px; margin-bottom:56px; }
+.flow-step{
+  display:flex; align-items:center; gap:16px; padding:14px 20px; border:1px solid var(--border); border-radius:10px;
+  background:var(--glass); font-size:14.5px; width:100%;
+}
+.flow-arrow{ font-family:var(--ff-mono); color:var(--text-tertiary); padding:8px 0 8px 30px; font-size:14px; }
+
+/* ============================================================
+   DOC CARDS
+============================================================ */
+.doc-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px; }
+@media (max-width:760px){ .doc-grid{ grid-template-columns:1fr; } }
+.doc-card{
+  border:1px solid var(--border); border-radius:14px; padding:28px 22px; background:var(--glass);
+  transition:border-color .3s, transform .3s var(--ease-soft);
+}
+.doc-card:hover{ border-color:var(--border-strong); transform:translateY(-3px); }
+.doc-card-title{ font-size:14px; letter-spacing:0.04em; font-weight:600; margin-bottom:12px; }
+.doc-card-status{ font-family:var(--ff-mono); font-size:11px; color:var(--success); letter-spacing:0.1em; }
+
+/* ============================================================
+   TERMINAL
+============================================================ */
+.terminal{
+  border:1px solid var(--border); border-radius:12px; background:#0a0d12; overflow:hidden; max-width:640px; margin-bottom:8px;
+  box-shadow:0 20px 60px -20px rgba(0,0,0,0.6);
+}
+.terminal-bar{ display:flex; align-items:center; gap:7px; padding:12px 16px; border-bottom:1px solid var(--border); }
+.terminal-dot{ width:9px; height:9px; border-radius:50%; background:#333; }
+.terminal-body{ padding:20px; font-family:var(--ff-mono); font-size:13.5px; line-height:2; min-height:120px; }
+.t-line{ display:block; opacity:0; }
+.t-line.in{ opacity:1; }
+.t-cmd::before{ content:'❯ '; color:#5B4DFF; }
+.t-ok{ color:var(--success); }
+.t-dim{ color:var(--text-tertiary); }
+.t-white{ color:#fff; }
+.t-json{ color:#94A3B8; white-space:pre; }
+.t-err{ color:var(--danger); }
+
+/* ============================================================
+   ARCHITECTURE FLOW (horizontal -> vertical on mobile)
+============================================================ */
+.arch-flow{ display:flex; align-items:center; gap:0; flex-wrap:wrap; margin-bottom:8px; }
+.arch-node{
+  padding:14px 20px; border:1px solid var(--border); border-radius:10px; background:var(--glass);
+  font-family:var(--ff-mono); font-size:12.5px; letter-spacing:0.06em; white-space:nowrap;
+}
+.arch-node.strong{ border-color:rgba(91,77,255,0.4); background:rgba(91,77,255,0.06); }
+.arch-sep{ color:var(--text-tertiary); font-family:var(--ff-mono); font-size:14px; padding:0 14px; }
+@media (max-width:640px){
+  .arch-flow{ flex-direction:column; align-items:flex-start; }
+  .arch-sep{ padding:8px 0 8px 24px; }
+  .arch-node{ width:100%; }
+}
+
+/* Tree */
+.tree{ font-family:var(--ff-mono); font-size:13.5px; line-height:2.1; color:var(--text-secondary); max-width:420px; margin-bottom:8px; }
+.tree .root{ color:#fff; }
+.tree .indent{ padding-left:22px; }
+
+/* ============================================================
+   FIELD LIST (data model)
+============================================================ */
+.field-table{ max-width:520px; border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:8px; }
+.field-row{ display:flex; justify-content:space-between; padding:13px 18px; font-family:var(--ff-mono); font-size:13px; border-bottom:1px solid var(--border); }
+.field-row:last-child{ border-bottom:none; }
+.field-row .fname{ color:#fff; }
+.field-row .ftype{ color:var(--text-tertiary); }
+.field-table-head{ padding:12px 18px; background:var(--glass); font-family:var(--ff-mono); font-size:12px; letter-spacing:0.1em; color:var(--text-secondary); border-bottom:1px solid var(--border); }
+
+/* Policy pills */
+.policy-row{ display:flex; gap:12px; flex-wrap:wrap; margin-bottom:36px; }
+.policy-pill{
+  display:flex; align-items:center; gap:10px; border:1px solid var(--border); border-radius:999px; padding:10px 18px;
+  font-family:var(--ff-mono); font-size:12px; letter-spacing:0.06em; background:var(--glass);
+}
+.policy-pill b{ color:#c9c2ff; font-weight:600; }
+
+/* Big statement */
+.statement{ font-size:clamp(22px,4vw,34px); font-weight:600; line-height:1.3; max-width:760px; }
+
+/* ============================================================
+   STATUS DASHBOARD
+============================================================ */
+.dash{
+  border:1px solid var(--border-strong); border-radius:20px; padding:44px; background:linear-gradient(160deg, rgba(91,77,255,0.05), rgba(255,255,255,0.01));
+  position:relative; overflow:hidden;
+}
+.dash::before{ content:''; position:absolute; top:-40%; right:-20%; width:60%; height:140%; background:radial-gradient(circle, rgba(91,77,255,0.14), transparent 70%); pointer-events:none; }
+.dash-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:24px; margin-bottom:36px; position:relative; z-index:1; }
+@media (max-width:760px){ .dash-grid{ grid-template-columns:repeat(2,1fr); } }
+.dash-label{ font-family:var(--ff-mono); font-size:11px; letter-spacing:0.14em; color:var(--text-tertiary); margin-bottom:8px; }
+.dash-value{ font-size:16px; font-weight:600; }
+.dash-value.build{ color:var(--success); display:flex; align-items:center; gap:8px; }
+.dash-list{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px 28px; position:relative; z-index:1; margin-bottom:32px; }
+@media (max-width:600px){ .dash-list{ grid-template-columns:1fr; } }
+.dash-item{ display:flex; align-items:center; gap:10px; font-size:14px; color:var(--text-secondary); }
+.dash-item svg{ width:13px; height:13px; flex-shrink:0; color:var(--success); }
+.dash-footer{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:20px; border-top:1px solid var(--border); padding-top:24px; position:relative; z-index:1; }
+.dash-footer-label{ font-family:var(--ff-mono); font-size:11px; letter-spacing:0.14em; color:var(--text-tertiary); margin-bottom:6px; }
+.dash-footer-value{ font-size:18px; font-weight:650; }
+.dash-footer-value.next{ background:linear-gradient(120deg,var(--gradient-a),var(--gradient-b)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+/* ============================================================
+   TIMELINE
+============================================================ */
+.timeline{ position:relative; max-width:560px; padding-left:36px; }
+.timeline::before{ content:''; position:absolute; left:9px; top:6px; bottom:6px; width:1px; background:var(--border-strong); }
+.timeline-item{ position:relative; padding-bottom:44px; }
+.timeline-item:last-child{ padding-bottom:0; }
+.timeline-dot{
+  position:absolute; left:-36px; top:2px; width:19px; height:19px; border-radius:50%;
+  background:var(--bg); border:2px solid var(--border-strong); display:flex; align-items:center; justify-content:center;
+}
+.timeline-item.completed .timeline-dot{ border-color:transparent; background:linear-gradient(135deg,var(--gradient-a),var(--gradient-b)); box-shadow:0 0 16px rgba(91,77,255,0.5); }
+.timeline-item.next .timeline-dot{ border-color:#c9c2ff; }
+.timeline-item.next .timeline-dot::after{ content:''; width:6px; height:6px; border-radius:50%; background:#c9c2ff; animation:pulse2 1.6s infinite; }
+.timeline-item.locked{ opacity:0.4; }
+.timeline-ch{ font-family:var(--ff-mono); font-size:11px; color:var(--text-tertiary); letter-spacing:0.12em; margin-bottom:4px; }
+.timeline-title{ font-size:19px; font-weight:600; margin-bottom:6px; }
+.timeline-status{ font-family:var(--ff-mono); font-size:11px; letter-spacing:0.1em; }
+.timeline-item.completed .timeline-status{ color:var(--success); }
+.timeline-item.next .timeline-status{ color:#c9c2ff; }
+.timeline-item.locked .timeline-status{ color:var(--text-tertiary); }
+
+/* ============================================================
+   PHILOSOPHY
+============================================================ */
+.philosophy{ min-height:70vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:44px; }
+.philosophy-line{ font-size:clamp(24px,5vw,44px); font-weight:700; max-width:820px; line-height:1.25; }
+.philosophy-steps{ display:flex; gap:14px; flex-wrap:wrap; justify-content:center; font-family:var(--ff-mono); }
+.philosophy-step{ font-size:13px; letter-spacing:0.14em; color:var(--text-secondary); padding:10px 18px; border:1px solid var(--border); border-radius:999px; }
+
+/* ============================================================
+   WHAT'S NEXT
+============================================================ */
+.next-scene{ text-align:center; display:flex; flex-direction:column; align-items:center; gap:26px; }
+.next-tag{ font-family:var(--ff-mono); font-size:12px; letter-spacing:0.2em; color:var(--text-tertiary); }
+.next-title{ font-size:clamp(32px,6vw,58px); }
+.next-words{ display:flex; gap:16px; flex-wrap:wrap; justify-content:center; font-family:var(--ff-mono); font-size:14px; letter-spacing:0.12em; color:var(--text-secondary); margin-top:8px; }
+.next-final{ font-size:clamp(18px,3vw,24px); font-weight:600; margin-top:14px; }
+
+/* ============================================================
+   FINAL SCENE
+============================================================ */
+.final-scene{ min-height:100vh; min-height:100svh; background:#000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; text-align:center; padding:24px; }
+.final-logo{ width:46px; height:46px; }
+.final-word{ font-family:var(--ff-display); font-size:clamp(26px,5vw,40px); font-weight:700; }
+.final-tag{ font-size:13px; letter-spacing:0.1em; color:var(--text-secondary); text-transform:uppercase; margin-bottom:20px; }
+.final-status{ font-family:var(--ff-mono); font-size:13px; color:var(--text-secondary); letter-spacing:0.06em; }
+.final-status b{ color:#fff; }
+.final-cta{ margin-top:28px; font-family:var(--ff-mono); font-size:12px; letter-spacing:0.14em; color:var(--text-tertiary); display:flex; align-items:center; gap:8px; }
+
+footer.site-footer{ padding:40px 0 60px; text-align:center; font-family:var(--ff-mono); font-size:11px; color:var(--text-tertiary); letter-spacing:0.08em; }
+
+@media (max-width:760px){
+  .section{ padding:80px 0; }
+  .dash{ padding:28px; }
+}
+
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+<div class="ambient"></div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-left">
+    <svg class="nav-logo" viewBox="0 0 40 40" fill="none">
+      <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#navg)"/>
+      <path d="M13 27V13l14 14V13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <defs><linearGradient id="navg" x1="0" y1="0" x2="40" y2="40"><stop stop-color="#5B4DFF"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs>
+    </svg>
+    <span class="nav-word"><b>NUVIO</b> CHRONICLE</span>
+  </div>
+  <div class="nav-right">
+    <a class="nav-link" href="#index">Chapters</a>
+    <a class="nav-link" href="#timeline">Progress</a>
+    <a class="nav-link" href="#status">Current Build</a>
+    <a class="nav-link" href="#" onclick="return false;">GitHub</a>
+    <span class="nav-status"><span class="pulse"></span> BUILDING</span>
+  </div>
+  <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+</nav>
+<div class="nav-mobile" id="navMobile">
+  <a href="#index">Chapters</a>
+  <a href="#timeline">Progress</a>
+  <a href="#status">Current Build</a>
+  <a href="#" onclick="return false;">GitHub</a>
+  <a href="#" onclick="return false;" style="display:flex;align-items:center;gap:8px;"><span class="pulse" style="width:6px;height:6px;border-radius:50%;background:#34D399;display:inline-block;"></span> BUILDING</a>
+</div>
+
+<!-- OPENING SCENE (hand-timed, kept static — not chapter data) -->
+<section class="opening">
+  <div class="opening-glow"></div>
+  <div class="opening-inner">
+    <svg class="opening-logo" viewBox="0 0 40 40" fill="none">
+      <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#og)"/>
+      <path d="M13 27V13l14 14V13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <defs><linearGradient id="og" x1="0" y1="0" x2="40" y2="40"><stop stop-color="#5B4DFF"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs>
+    </svg>
+    <div class="opening-word">NUVIO</div>
+    <div class="opening-tagline">Know your next step.</div>
+    <div class="opening-chronicle">THE CHRONICLE</div>
+    <div class="opening-lines">
+      <span>Every product has a launch.</span>
+      <span>Few document what happened before it.</span>
+    </div>
+    <div class="opening-final">This is Nuvio. <b>Built from zero.</b></div>
+  </div>
+  <div class="scroll-cue"><span>SCROLL TO BEGIN</span><span class="line"></span></div>
+</section>
+
+<!-- Everything below is rendered from data/chapters.js by js/app.js -->
+<main id="story"></main>
+<div id="final"></div>
+
+<footer class="site-footer">NUVIO CHRONICLE — UNDER ACTIVE DEVELOPMENT</footer>
+
+<script>
+/* ============================================================
+   NUVIO CHRONICLE — CHAPTER DATA
+   ------------------------------------------------------------
+   This file is the single source of truth for the story.
+   To add a new chapter once a milestone is real:
+
+   1. Add an entry to CHAPTER_META (drives the index + timeline).
+   2. If the chapter is complete, add a matching entry to
+      CHAPTERS with its content blocks (drives the full scene).
+   3. Update DASHBOARD and NEXT_CHAPTER below.
+
+   No component or layout code needs to change.
+============================================================ */
+
+/* Full roster — completed, next, and locked chapters.
+   Powers the Chapter Index grid and the Progress Timeline. */
+const CHAPTER_META = [
+  { num: "01", title: "Foundation",            status: "completed" },
+  { num: "02", title: "Blueprint",              status: "completed" },
+  { num: "03", title: "Engineering Begins",     status: "completed" },
+  { num: "04", title: "Authentication",         status: "completed" },
+  { num: "05", title: "Onboarding",             status: "next" },
+  { num: "06", title: "Assessment Engine",      status: "locked" },
+  { num: "07", title: "Personalized Roadmap",   status: "locked" },
+];
+
+/* Full scene content — only chapters that have actually happened. */
+const CHAPTERS = [
+  {
+    num: "01",
+    title: "Foundation",
+    line: "Before the product, there had to be a reason.",
+    blocks: [
+      { type: "milestones", items: [
+        "Vision defined",
+        "Mission defined",
+        "Nuvio named",
+        "Brand identity created",
+        "Official logo finalized",
+        "Repository created",
+      ]},
+      { type: "statement", text: "Millions of developers start learning. Many never become job-ready. Not because they lack talent \u2014 <strong>because they lack direction.</strong>", variant: "muted" },
+      { type: "statement", text: "Nuvio exists to remove that uncertainty." },
+      { type: "brandLockup" },
+      { type: "eyebrow", text: "FOUNDATION COMPLETE" },
+    ],
+  },
+  {
+    num: "02",
+    title: "Blueprint",
+    line: "An idea becomes real when its decisions become clear.",
+    blocks: [
+      { type: "flow", steps: [
+        "Developer arrives", "Creates identity", "Defines goal",
+        "Shares experience", "Completes assessment", "Receives direction",
+      ], final: "Follows personalized roadmap" },
+      { type: "statement", text: "We stopped asking what Nuvio could be. <span style=\"color:#fff;\">We started defining what Nuvio must become.</span>", variant: "muted" },
+      { type: "docGrid", cards: [
+        { title: "PRODUCT DEFINITION", status: "COMPLETED" },
+        { title: "USER JOURNEY", status: "COMPLETED" },
+        { title: "PRD", status: "COMPLETED" },
+      ]},
+      { type: "statement", text: "The blueprint was ready. <em>Now it needed code.</em>", gradientEm: true },
+    ],
+  },
+  {
+    num: "03",
+    title: "Engineering Begins",
+    line: "Planning created the vision. Engineering gave it a heartbeat.",
+    blocks: [
+      { type: "pills", items: ["React", "TypeScript", "Vite", "Node.js", "Express", "Frontend architecture", "Backend architecture"] },
+      { type: "eyebrow", text: "PROJECT STRUCTURE" },
+      { type: "tree", root: "nuvio/", children: ["frontend/", "backend/", "docs/", "supabase/", "assets/"] },
+      { type: "eyebrow", text: "FIRST HEARTBEAT" },
+      { type: "terminal", lines: [
+        { cls: "t-cmd t-white", text: "npm run dev" },
+        { cls: "t-ok", text: "Frontend running." },
+        { cls: "t-cmd t-white", text: "npm run dev" },
+        { cls: "t-ok", text: "Backend running." },
+        { cls: "t-cmd t-white", text: "GET /api/health" },
+        { cls: "t-json", text: "{\n  \"status\": \"healthy\",\n  \"service\": \"Nuvio API\",\n  \"version\": \"1.0.0\"\n}" },
+      ]},
+      { type: "note", text: "The first heartbeat of Nuvio." },
+      { type: "archFlow", nodes: [
+        { text: "FRONTEND" }, { text: "HTTP REQUEST" }, { text: "BACKEND" }, { text: "API RESPONSE", strong: true },
+      ]},
+      { type: "eyebrow", text: "\u25cf CONNECTED", color: "success" },
+      { type: "statement", text: "Chapter 03 complete. <em>Nuvio was now running.</em>", gradientEm: true },
+    ],
+  },
+  {
+    num: "04",
+    title: "Authentication",
+    line: "Before Nuvio can guide a developer, it needs to know who they are.",
+    blocks: [
+      { type: "milestones", items: [
+        "Supabase project created",
+        "PostgreSQL connected",
+        "Environment variables secured",
+        "Backend connected to Supabase",
+        "Profiles table created",
+        "Row level security enabled",
+        "Database policies implemented",
+      ]},
+      { type: "eyebrow", text: "PROFILES MODEL" },
+      { type: "fieldTable", head: "profiles", fields: [
+        { name: "id", ftype: "uuid" },
+        { name: "full_name", ftype: "text" },
+        { name: "career_goal", ftype: "text" },
+        { name: "experience_level", ftype: "text" },
+        { name: "daily_study_minutes", ftype: "int" },
+        { name: "onboarding_completed", ftype: "boolean" },
+        { name: "created_at", ftype: "timestamp" },
+        { name: "updated_at", ftype: "timestamp" },
+      ]},
+      { type: "note", text: "The first structure designed to understand every developer's journey." },
+
+      { type: "eyebrow", text: "SECURITY" },
+      { type: "statement", text: "Every user owns their data." },
+      { type: "policyRow", items: [
+        { label: "SELECT", desc: "own profile only" },
+        { label: "INSERT", desc: "own profile only" },
+        { label: "UPDATE", desc: "own profile only" },
+      ]},
+      { type: "note", text: "Security wasn't added later. It was built into the foundation." },
+
+      { type: "eyebrow", text: "AUTOMATIC PROFILE CREATION" },
+      { type: "archFlow", nodes: [
+        { text: "NEW USER" }, { text: "SUPABASE AUTH" }, { text: "DATABASE TRIGGER" }, { text: "PROFILE CREATED \u2713", strong: true },
+      ]},
+      { type: "note", text: "One signup. One identity. One journey." },
+
+      { type: "eyebrow", text: "AUTHENTICATION FLOW" },
+      { type: "archFlow", nodes: [
+        { text: "SIGN UP" }, { text: "EXPRESS API" }, { text: "SUPABASE AUTH" }, { text: "USER CREATED" },
+        { text: "PROFILE CREATED" }, { text: "LOGIN" }, { text: "ACCESS TOKEN" }, { text: "PROTECTED API", strong: true },
+      ]},
+
+      { type: "eyebrow", text: "FIRST SIGNUP" },
+      { type: "terminal", lines: [
+        { cls: "t-cmd t-white", text: "POST /api/auth/signup" },
+        { cls: "t-dim", text: "Request received" },
+        { cls: "t-ok", text: "User created" },
+        { cls: "t-ok", text: "Auth identity generated" },
+        { cls: "t-ok", text: "Profile created automatically" },
+        { cls: "t-white", text: "USER REGISTERED SUCCESSFULLY" },
+      ]},
+      { type: "note", text: "The first user entered Nuvio." },
+
+      { type: "eyebrow", text: "LOGIN" },
+      { type: "archFlow", nodes: [
+        { text: "POST /api/auth/login" }, { text: "CREDENTIALS VERIFIED" }, { text: "SESSION CREATED" }, { text: "ACCESS TOKEN ISSUED", strong: true },
+      ]},
+
+      { type: "eyebrow", text: "PROTECTED ACCESS" },
+      { type: "terminal", lines: [
+        { cls: "t-cmd t-white", text: "GET /api/auth/me" },
+        { cls: "t-dim", text: "No token" },
+        { cls: "t-err", text: "401 UNAUTHORIZED \u2014 ACCESS DENIED" },
+      ]},
+      { type: "terminal", lines: [
+        { cls: "t-cmd t-white", text: "GET /api/auth/me" },
+        { cls: "t-dim", text: "Valid token" },
+        { cls: "t-ok", text: "Token verified" },
+        { cls: "t-ok", text: "User authenticated" },
+        { cls: "t-white", text: "ACCESS GRANTED" },
+      ]},
+      { type: "statement", text: "Identity established. <span style=\"color:#fff;\">Access protected.</span>", variant: "muted" },
+
+      { type: "eyebrow", text: "ENGINEERING ARCHITECTURE" },
+      { type: "archFlow", nodes: [
+        { text: "REQUEST" }, { text: "ROUTE" }, { text: "CONTROLLER" }, { text: "SERVICE" }, { text: "SUPABASE", strong: true },
+      ]},
+      { type: "archFlow", nodes: [
+        { text: "REQUEST" }, { text: "AUTH MIDDLEWARE" }, { text: "TOKEN VERIFICATION" }, { text: "PROTECTED CONTROLLER", strong: true },
+      ]},
+      { type: "statement", text: "Clear responsibilities. Scalable architecture. <em>Built for what comes next.</em>", gradientEm: true },
+    ],
+  },
+];
+
+/* Live status dashboard */
+const DASHBOARD = {
+  project: "Nuvio",
+  status: "BUILDING",
+  phase: "Product Development",
+  chaptersLabel: "4 of 7",
+  completed: [
+    "Foundation", "Product Definition", "User Journey", "PRD",
+    "Frontend Foundation", "Backend Foundation", "API Connection",
+    "Supabase Integration", "Database Foundation", "User Profiles",
+    "Row Level Security", "Signup", "Automatic Profile Creation",
+    "Login", "Token Authentication", "Protected Routes",
+  ],
+  currentObjective: "Onboarding",
+  next: "Assessment Engine",
+};
+
+/* Teaser for the next real milestone (Chapter 05) */
+const NEXT_CHAPTER = {
+  lead: "Authentication gave Nuvio users an identity.",
+  sub: "Now Nuvio needs to understand them.",
+  num: "05",
+  title: "Onboarding",
+  words: ["GOALS.", "EXPERIENCE.", "TIME.", "DIRECTION."],
+  final: "The journey becomes personal.",
+};
+
+const FINAL_SCENE = {
+  brand: "NUVIO",
+  tagline: "Know your next step.",
+  statusLine: "<b>4 chapters complete.</b> The product is still being built.",
+  continueLine: "The story continues.",
+  cta: "FOLLOW THE BUILD",
+};
+
+</script>
+<script>
+/* ============================================================
+   NUVIO CHRONICLE — COMPONENTS
+   ------------------------------------------------------------
+   Each function returns an HTML string for one reusable piece
+   of the documentary. Presentation lives here; content lives
+   in data/chapters.js. Adding a chapter never touches this file.
+============================================================ */
+
+const Components = (() => {
+
+  const checkSvg = `<svg viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  function revealAttrs(delay) {
+    return delay ? `reveal reveal-delay-${delay}` : "reveal";
+  }
+
+  /* ---------- ChapterHeader ---------- */
+  function chapterHeader(num, title, line) {
+    return `
+      <div class="kicker-row reveal"><span class="chapter-num">CHAPTER ${num}</span></div>
+      <h2 class="chapter-title ${revealAttrs(1)}">${title}</h2>
+      <p class="chapter-line ${revealAttrs(2)}">${line}</p>
+    `;
+  }
+
+  /* ---------- MilestoneSequence ---------- */
+  function milestones(items, delay = 3) {
+    const rows = items.map(text => `
+      <div class="milestone">
+        <span class="milestone-check">${checkSvg}</span>
+        <span class="milestone-text">${text}</span>
+      </div>`).join("");
+    return `<div class="milestones ${revealAttrs(delay)}">${rows}</div>`;
+  }
+
+  /* ---------- Journey / generic step flow ---------- */
+  function flow(steps, final, delay = 3) {
+    const middle = steps.map(s => `<div class="flow-step">${s}</div><div class="flow-arrow">\u2193</div>`).join("");
+    const finalStep = final ? `<div class="flow-step arch-node strong" style="width:100%;">${final}</div>` : "";
+    return `<div class="flow ${revealAttrs(delay)}">${middle}${finalStep}</div>`;
+  }
+
+  /* ---------- Doc / milestone cards ---------- */
+  function docGrid(cards, delay = 2) {
+    const items = cards.map(c => `
+      <div class="doc-card">
+        <div class="doc-card-title">${c.title}</div>
+        <div class="doc-card-status">${c.status}</div>
+      </div>`).join("");
+    return `<div class="doc-grid ${revealAttrs(delay)}">${items}</div>`;
+  }
+
+  /* ---------- Statement / quote scene ---------- */
+  function statement(text, opts = {}) {
+    const cls = opts.variant === "muted" ? "statement muted" : "statement";
+    const rendered = opts.gradientEm
+      ? text.replace(/<em>(.*?)<\/em>/, '<span class="gradient-text">$1</span>')
+      : text;
+    return `<p class="${cls} ${revealAttrs(opts.delay || 1)}" style="margin-bottom:${opts.mb || 48}px;">${rendered}</p>`;
+  }
+
+  /* ---------- Eyebrow label ---------- */
+  function eyebrow(text, opts = {}) {
+    const color = opts.color === "success" ? "style=\"color:var(--success);\"" : "";
+    return `<div class="eyebrow ${revealAttrs(0)}" ${color}>${text}</div>`;
+  }
+
+  /* ---------- Pills (tech stack, etc.) ---------- */
+  function pills(items, delay = 3) {
+    const p = items.map(i => `<span class="policy-pill">${i}</span>`).join("");
+    return `<div class="${revealAttrs(delay)}" style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:56px;">${p}</div>`;
+  }
+
+  /* ---------- File tree ---------- */
+  function tree(root, children, delay = 1) {
+    const lines = children.map(c => `<div class="indent">${c}</div>`).join("");
+    return `<div class="tree ${revealAttrs(delay)}"><div class="root">${root}</div>${lines}</div>`;
+  }
+
+  /* ---------- TerminalScene ---------- */
+  let terminalCounter = 0;
+  function terminal(lines, delay = 1) {
+    terminalCounter += 1;
+    const rows = lines.map(l => {
+      const isJson = l.cls.indexOf("t-json") !== -1;
+      const text = isJson ? l.text : l.text;
+      return `<span class="t-line ${l.cls}">${text}</span>`;
+    }).join("\n        ");
+    return `
+      <div class="terminal ${revealAttrs(delay)}" data-terminal>
+        <div class="terminal-bar"><span class="terminal-dot"></span><span class="terminal-dot"></span><span class="terminal-dot"></span></div>
+        <div class="terminal-body">
+        ${rows}
+        </div>
+      </div>`;
+  }
+
+  /* ---------- Small caption under a scene ---------- */
+  function note(text, delay = 2) {
+    return `<p class="muted ${revealAttrs(delay)}" style="margin-bottom:48px; font-size:15px; max-width:520px;">${text}</p>`;
+  }
+
+  /* ---------- ArchitectureFlow ---------- */
+  function archFlow(nodes, delay = 1) {
+    const parts = nodes.map((n, i) => {
+      const cls = n.strong ? "arch-node strong" : "arch-node";
+      const sep = i < nodes.length - 1 ? `<div class="arch-sep">\u2192</div>` : "";
+      return `<div class="${cls}">${n.text}</div>${sep}`;
+    }).join("");
+    return `<div class="arch-flow ${revealAttrs(delay)}" style="margin-bottom:20px;">${parts}</div>`;
+  }
+
+  /* ---------- Data model field table ---------- */
+  function fieldTable(head, fields, delay = 1) {
+    const rows = fields.map(f => `
+      <div class="field-row"><span class="fname">${f.name}</span><span class="ftype">${f.ftype}</span></div>
+    `).join("");
+    return `
+      <div class="field-table ${revealAttrs(delay)}">
+        <div class="field-table-head">${head}</div>
+        ${rows}
+      </div>`;
+  }
+
+  /* ---------- RLS / policy pills row ---------- */
+  function policyRow(items, delay = 2) {
+    const pills2 = items.map(p => `<span class="policy-pill"><b>${p.label}</b> \u2014 ${p.desc}</span>`).join("");
+    return `<div class="policy-row ${revealAttrs(delay)}">${pills2}</div>`;
+  }
+
+  /* ---------- Nuvio brand lockup ---------- */
+  function brandLockup(delay = 3) {
+    return `
+      <div class="${revealAttrs(delay)}" style="display:flex; flex-direction:column; gap:8px; margin-bottom:36px;">
+        <div style="font-family:var(--ff-display); font-size:26px; font-weight:700;">NUVIO</div>
+        <div style="font-size:13px; letter-spacing:0.08em; color:var(--text-secondary); text-transform:uppercase;">Know your next step.</div>
+      </div>`;
+  }
+
+  /* ---------- Signature pulse divider ---------- */
+  let pulseCounter = 0;
+  function pulseDivider() {
+    pulseCounter += 1;
+    const gradId = `pulseGrad${pulseCounter}`;
+    return `
+      <div class="pulse-divider reveal" data-pulse>
+        <svg viewBox="0 0 1120 40" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="${gradId}" x1="0" y1="0" x2="1120" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#5B4DFF" stop-opacity="0"/>
+              <stop offset="45%" stop-color="#5B4DFF"/>
+              <stop offset="55%" stop-color="#2563EB"/>
+              <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path style="stroke:url(#${gradId})" d="M0,20 L460,20 L490,20 L505,4 L520,36 L535,20 L560,20 L660,20 L1120,20"/>
+          <circle class="beat-dot" cx="520" cy="20" r="3"></circle>
+        </svg>
+      </div>`;
+  }
+
+  /* ---------- Full chapter scene assembly ---------- */
+  const blockRenderers = {
+    milestones: (b) => milestones(b.items),
+    statement: (b) => statement(b.text, { variant: b.variant, gradientEm: b.gradientEm, delay: b.delay, mb: b.mb }),
+    flow: (b) => flow(b.steps, b.final),
+    docGrid: (b) => docGrid(b.cards),
+    pills: (b) => pills(b.items),
+    tree: (b) => tree(b.root, b.children),
+    eyebrow: (b) => eyebrow(b.text, { color: b.color }),
+    terminal: (b) => terminal(b.lines),
+    note: (b) => note(b.text),
+    archFlow: (b) => archFlow(b.nodes),
+    fieldTable: (b) => fieldTable(b.head, b.fields),
+    policyRow: (b) => policyRow(b.items),
+    brandLockup: () => brandLockup(),
+  };
+
+  function chapterScene(chapter) {
+    const body = chapter.blocks.map(b => {
+      const renderer = blockRenderers[b.type];
+      return renderer ? renderer(b) : "";
+    }).join("\n");
+    return `
+      <section class="section" id="ch${chapter.num}">
+        <div class="wrap">
+          ${chapterHeader(chapter.num, chapter.title, chapter.line)}
+          ${body}
+        </div>
+      </section>
+      ${pulseDivider()}
+    `;
+  }
+
+  /* ---------- ChapterNavigation / Index ---------- */
+  function chapterIndex(meta) {
+    const cards = meta.map(c => {
+      let statusHtml = "";
+      if (c.status === "completed") statusHtml = `<div class="index-status completed">COMPLETED</div>`;
+      else if (c.status === "next") statusHtml = `<div class="index-status next"><span class="pulse-dot"></span> NEXT</div>`;
+      else statusHtml = `<div class="index-status locked">LOCKED</div>`;
+      return `
+        <div class="index-card ${c.status}">
+          <div class="index-num">${c.num}</div>
+          <div class="index-title">${c.title}</div>
+          ${statusHtml}
+        </div>`;
+    }).join("");
+    return `
+      <section class="section" id="index">
+        <div class="wrap">
+          <div class="eyebrow reveal"><span class="dot"></span> EPISODE INDEX</div>
+          <h2 class="chapter-title reveal reveal-delay-1" style="margin-top:18px;">Chapters</h2>
+          <div class="index-grid reveal reveal-delay-2">${cards}</div>
+        </div>
+      </section>`;
+  }
+
+  /* ---------- ProgressTimeline ---------- */
+  function progressTimeline(meta) {
+    const items = meta.map((c, i) => {
+      const delay = i % 5;
+      return `
+        <div class="timeline-item ${c.status} reveal ${delay ? "reveal-delay-" + delay : ""}">
+          <div class="timeline-dot"></div>
+          <div class="timeline-ch">CHAPTER ${c.num}</div>
+          <div class="timeline-title">${c.title}</div>
+          <div class="timeline-status">${c.status.toUpperCase()}</div>
+        </div>`;
+    }).join("");
+    return `
+      <section class="section" id="timeline">
+        <div class="wrap">
+          <div class="eyebrow reveal"><span class="dot"></span> TIMELINE</div>
+          <h2 class="chapter-title reveal reveal-delay-1" style="margin-top:18px; margin-bottom:56px;">Progress</h2>
+          <div class="timeline">${items}</div>
+        </div>
+      </section>`;
+  }
+
+  /* ---------- StatusDashboard ---------- */
+  function statusDashboard(d) {
+    const items = d.completed.map(c => `<div class="dash-item">${checkSvg} ${c}</div>`).join("");
+    return `
+      <section class="section" id="status">
+        <div class="wrap">
+          <div class="eyebrow reveal"><span class="dot"></span> LIVE STATUS</div>
+          <h2 class="chapter-title reveal reveal-delay-1" style="margin-top:18px;">Current Build</h2>
+          <div class="dash reveal reveal-delay-2">
+            <div class="dash-grid">
+              <div><div class="dash-label">PROJECT</div><div class="dash-value">${d.project}</div></div>
+              <div><div class="dash-label">STATUS</div><div class="dash-value build"><span class="pulse" style="width:6px;height:6px;border-radius:50%;background:#34D399;display:inline-block;"></span> ${d.status}</div></div>
+              <div><div class="dash-label">CURRENT PHASE</div><div class="dash-value">${d.phase}</div></div>
+              <div><div class="dash-label">CHAPTERS</div><div class="dash-value">${d.chaptersLabel}</div></div>
+            </div>
+            <div class="dash-label" style="margin-bottom:14px;">COMPLETED</div>
+            <div class="dash-list">${items}</div>
+            <div class="dash-footer">
+              <div><div class="dash-footer-label">CURRENT OBJECTIVE</div><div class="dash-footer-value">${d.currentObjective}</div></div>
+              <div><div class="dash-footer-label">NEXT</div><div class="dash-footer-value next">${d.next}</div></div>
+            </div>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  /* ---------- Build philosophy ---------- */
+  function philosophyScene() {
+    return `
+      <section class="section philosophy">
+        <div class="philosophy-line reveal">WE DON'T CELEBRATE IDEAS.<br>WE CELEBRATE <span class="gradient-text">WORKING SOFTWARE.</span></div>
+        <div class="philosophy-steps reveal reveal-delay-1">
+          <span class="philosophy-step">BUILD</span>
+          <span class="philosophy-step">TEST</span>
+          <span class="philosophy-step">LEARN</span>
+          <span class="philosophy-step">IMPROVE</span>
+          <span class="philosophy-step">REPEAT</span>
+        </div>
+      </section>`;
+  }
+
+  /* ---------- What's Next teaser ---------- */
+  function nextChapterScene(n) {
+    const words = n.words.map(w => `<span>${w}</span>`).join("");
+    return `
+      <section class="section next-scene">
+        <div class="wrap-narrow" style="display:flex; flex-direction:column; align-items:center; gap:20px;">
+          <p class="muted reveal" style="font-size:17px;">${n.lead}</p>
+          <p class="reveal reveal-delay-1" style="font-size:18px; color:#fff;">${n.sub}</p>
+          <div class="reveal reveal-delay-2" style="margin-top:20px;">
+            <div class="next-tag">NEXT</div>
+            <div class="next-title">Chapter ${n.num} \u2014 ${n.title}</div>
+            <div class="next-words">${words}</div>
+          </div>
+          <p class="next-final gradient-text reveal reveal-delay-3">${n.final}</p>
+        </div>
+      </section>`;
+  }
+
+  /* ---------- FinalScene ---------- */
+  function finalScene(f) {
+    return `
+      <section class="final-scene">
+        <svg class="final-logo reveal" viewBox="0 0 40 40" fill="none">
+          <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#fg)"/>
+          <path d="M13 27V13l14 14V13" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs><linearGradient id="fg" x1="0" y1="0" x2="40" y2="40"><stop stop-color="#5B4DFF"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs>
+        </svg>
+        <div class="final-word reveal reveal-delay-1">${f.brand}</div>
+        <div class="final-tag reveal reveal-delay-1">${f.tagline}</div>
+        <div class="final-status reveal reveal-delay-2">${f.statusLine}</div>
+        <div class="final-status reveal reveal-delay-3">${f.continueLine}</div>
+        <div class="final-cta reveal reveal-delay-4">${f.cta} <span>\u2192</span></div>
+      </section>`;
+  }
+
+  return {
+    chapterScene, chapterIndex, progressTimeline, statusDashboard,
+    philosophyScene, nextChapterScene, finalScene, pulseDivider,
+  };
+})();
+
+</script>
+<script>
+/* ============================================================
+   NUVIO CHRONICLE — APP
+   ------------------------------------------------------------
+   Renders the story from data/chapters.js using the components
+   in js/components.js, then wires up scroll reveals, terminal
+   typing, and navigation. Nothing in here is chapter-specific.
+============================================================ */
+
+(function () {
+  "use strict";
+
+  /* ---------- Render ---------- */
+  function render() {
+    const mount = document.getElementById("story");
+    if (!mount) return;
+
+    let html = "";
+    html += Components.chapterIndex(CHAPTER_META);
+    html += Components.pulseDivider();
+    CHAPTERS.forEach(chapter => { html += Components.chapterScene(chapter); });
+    html += Components.statusDashboard(DASHBOARD);
+    html += Components.progressTimeline(CHAPTER_META);
+    html += Components.philosophyScene();
+    html += Components.nextChapterScene(NEXT_CHAPTER);
+
+    mount.innerHTML = html;
+
+    const finalMount = document.getElementById("final");
+    if (finalMount) finalMount.innerHTML = Components.finalScene(FINAL_SCENE);
+  }
+
+  /* ---------- Scroll reveal ---------- */
+  function initReveal() {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const els = document.querySelectorAll(".reveal");
+
+    if (reduce) {
+      els.forEach(el => el.classList.add("in"));
+      return;
+    }
+
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
+
+    els.forEach(el => io.observe(el));
+  }
+
+  /* ---------- Terminal typing ---------- */
+  function initTerminals() {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const terminals = document.querySelectorAll("[data-terminal]");
+
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const lines = entry.target.querySelectorAll(".t-line");
+          lines.forEach((line, i) => {
+            if (reduce) { line.classList.add("in"); return; }
+            setTimeout(() => line.classList.add("in"), i * 260);
+          });
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.4 });
+
+    terminals.forEach(t => io.observe(t));
+  }
+
+  /* ---------- Mobile nav ---------- */
+  function initNav() {
+    const toggle = document.getElementById("navToggle");
+    const mobile = document.getElementById("navMobile");
+    if (toggle && mobile) {
+      toggle.addEventListener("click", () => {
+        const open = mobile.classList.toggle("open");
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      mobile.querySelectorAll("a").forEach(a => {
+        a.addEventListener("click", () => {
+          mobile.classList.remove("open");
+          toggle.setAttribute("aria-expanded", "false");
+        });
+      });
+    }
+
+    const nav = document.querySelector(".nav");
+    const opening = document.querySelector(".opening");
+    if (nav && opening) {
+      const navIO = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          nav.style.background = entry.isIntersecting
+            ? "rgba(13,17,23,0.5)"
+            : "rgba(13,17,23,0.75)";
+        });
+      }, { threshold: 0 });
+      navIO.observe(opening);
+    }
+  }
+
+  /* ---------- Boot ---------- */
+  document.addEventListener("DOMContentLoaded", () => {
+    render();
+    initReveal();
+    initTerminals();
+    initNav();
+  });
+})();
+
+</script>
+</body>
+</html>
